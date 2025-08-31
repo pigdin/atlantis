@@ -69,6 +69,9 @@ import (
 	"github.com/runatlantis/atlantis/server/events/vcs/gitea"
 	"github.com/runatlantis/atlantis/server/events/webhooks"
 	"github.com/runatlantis/atlantis/server/logging"
+
+	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 )
 
 const (
@@ -94,6 +97,7 @@ const (
 type Server struct {
 	AtlantisVersion                string
 	AtlantisURL                    *url.URL
+	AwsLambdaExecution             bool
 	Router                         *mux.Router
 	Port                           int
 	PostWorkflowHooksCommandRunner *events.DefaultPostWorkflowHooksCommandRunner
@@ -999,6 +1003,7 @@ func NewServer(userConfig UserConfig, config Config) (*Server, error) {
 	server := &Server{
 		AtlantisVersion:                config.AtlantisVersion,
 		AtlantisURL:                    parsedURL,
+		AwsLambdaExecution:             userConfig.AwsLambdaExecution,
 		Router:                         underlyingRouter,
 		Port:                           userConfig.Port,
 		PostWorkflowHooksCommandRunner: postWorkflowHooksCommandRunner,
@@ -1111,14 +1116,18 @@ func (s *Server) Start() error {
 		s.Logger.Info("Atlantis started - listening on port %v", s.Port)
 
 		var err error
-		if s.SSLCertFile != "" && s.SSLKeyFile != "" {
-			err = server.ListenAndServeTLS("", "")
+		if s.AwsLambdaExecution {
+			lambda.Start(httpadapter.New(http.DefaultServeMux).ProxyWithContext)
 		} else {
-			err = server.ListenAndServe()
-		}
+			if s.SSLCertFile != "" && s.SSLKeyFile != "" {
+				err = server.ListenAndServeTLS("", "")
+			} else {
+				err = server.ListenAndServe()
+			}
 
-		if err != nil && err != http.ErrServerClosed {
-			s.Logger.Err(err.Error())
+			if err != nil && err != http.ErrServerClosed {
+				s.Logger.Err(err.Error())
+			}
 		}
 	}()
 	<-stop
