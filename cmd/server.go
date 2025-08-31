@@ -64,6 +64,7 @@ const (
 	AutoplanModules                  = "autoplan-modules"
 	AutoplanModulesFromProjects      = "autoplan-modules-from-projects"
 	AutoplanFileListFlag             = "autoplan-file-list"
+	AwsLambdaExecution               = "aws-lambda-execution"
 	BitbucketBaseURLFlag             = "bitbucket-base-url"
 	BitbucketTokenFlag               = "bitbucket-token"
 	BitbucketUserFlag                = "bitbucket-user"
@@ -501,6 +502,10 @@ var boolFlags = map[string]boolFlag{
 	},
 	AutomergeFlag: {
 		description:  "Automatically merge pull requests when all plans are successfully applied.",
+		defaultValue: false,
+	},
+	AwsLambdaExecution: {
+		description:  "Set when running in AWS Lambda.",
 		defaultValue: false,
 	},
 	DisableApplyAllFlag: {
